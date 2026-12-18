@@ -4,6 +4,7 @@ import (
 	"encoding/json"
 	"fmt"
 	"net/http"
+	"strconv"
 	"strings"
 )
 
@@ -73,4 +74,59 @@ func createExpenseHandler(w http.ResponseWriter, r *http.Request) {
 	}
 
 	writeJSON(w, http.StatusCreated, newExpense)
+}
+
+func deleteExpenseHandler(w http.ResponseWriter, r *http.Request) {
+	id, err := strconv.Atoi(r.PathValue("id"))
+	if err != nil {
+		writeError(w, http.StatusBadRequest, "invalid expense id")
+		return
+	}
+
+	expenses, err := loadExpenses("expenses.json")
+	if err != nil {
+		writeError(w, http.StatusInternalServerError, "failed to load expenses")
+		return
+	}
+
+	_, ok := expenses[id]
+	if !ok {
+		writeError(w, http.StatusNotFound, "expense not found")
+		return
+	}
+
+	delete(expenses, id)
+	err = saveExpenses("expenses.json", expenses)
+	if err != nil {
+		writeError(w, http.StatusInternalServerError, "failed to save expenses")
+		return
+	}
+
+	w.WriteHeader(http.StatusNoContent)
+}
+
+func summaryHandler(w http.ResponseWriter, r *http.Request) {
+	expenses, err := loadExpenses("expenses.json")
+	if err != nil {
+		writeError(w, http.StatusInternalServerError, "failed to load expenses")
+		return
+	}
+
+	categoryTotals := make(map[string]float64)
+	for _, expense := range expenses {
+		categoryTotals[expense.Category] += expense.Amount
+	}
+
+	category := r.URL.Query().Get("category")
+	category = strings.TrimSpace(category)
+	category = strings.ToLower(category)
+
+	if category != "" {
+		singleSummary := make(map[string]float64)
+		singleSummary[category] = categoryTotals[category]
+		writeJSON(w, http.StatusOK, singleSummary)
+		return
+	}
+
+	writeJSON(w, http.StatusOK, categoryTotals)
 }

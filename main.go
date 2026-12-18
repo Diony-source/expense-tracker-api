@@ -11,6 +11,8 @@ func main() {
 	mux.HandleFunc("GET /ping", pingHandler)
 	mux.HandleFunc("GET /expenses", getExpensesHandler)
 	mux.HandleFunc("POST /expenses", createExpenseHandler)
+	mux.HandleFunc("DELETE /expenses/{id}", deleteExpenseHandler)
+	mux.HandleFunc("GET /expenses/summary", summaryHandler)
 
 	fmt.Println("Expenses Tracker API running on :8080...")
 	err := http.ListenAndServe(":8080", mux)
